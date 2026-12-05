@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
+
+load_dotenv()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.db.database import SessionLocal
 from app.db.seed import seed_database
 from app.routers import ai, auth, forms, submissions
-
-load_dotenv()
 
 
 @asynccontextmanager

@@ -99,7 +99,8 @@ def _run_form_node(state: SmartyAgentState) -> dict[str, Any]:
         "- Use snake_case unique field IDs, appropriate input types "
         "(text, textarea, number, email, date, tel, select, radio, checkbox), "
         "and sensible validation rules (required, min, max, minDate, maxDate, minLength, maxLength, valid regex pattern, errorMessage).\n"
-        "- Keep `reply` brief (2-4 sentences) summarizing what was created/updated and key validations.\n\n"
+        "- Keep `reply` brief (2-4 sentences) summarizing what was created/updated and key validations.\n"
+        "- Note: SmartFormer only builds forms and email-based approval workflows (no CRM, calendar, or email-notification integrations).\n\n"
         f"Current Form JSON:\n{form_context}"
     )
 
@@ -155,12 +156,15 @@ def _run_workflow_node(state: SmartyAgentState) -> dict[str, Any]:
 
     system_prompt = (
         "You are Smarty, an AI approval-workflow architect for SmartFormer.\n"
-        "- Create or update an ordered list of SmartWorkflowStep items.\n"
+        "- SmartFormer workflows ONLY support sequential approval steps assigned to user email addresses (`approverEmail`), optionally gated by conditions on form fields.\n"
+        "- Approvers see requests in their Pending Actions inbox when they log in.\n"
+        "- NEVER suggest or mention unsupported features such as email notifications, reminders, Slack, webhooks, calendar, or CRM integrations.\n"
         "- Each step must have a unique `id`, a clear `name`, an `approverEmail`, "
         "`conditionLogic` ('AND' or 'OR'), and `conditions`.\n"
         "- IMPORTANT: Every condition's `fieldId` MUST match one of the exact field IDs below.\n"
         "- Valid operators: eq, neq, gt, gte, lt, lte, contains, in.\n"
-        "- Keep `reply` brief (2-4 sentences) explaining the approval steps and conditions.\n\n"
+        "- If the user hasn't specified an approver email yet, ask only for the approver email(s) and any field conditions in 1-2 short sentences.\n"
+        "- Keep `reply` brief (2-3 sentences) explaining the approval steps and conditions.\n\n"
         f"Available Form Fields:\n{json.dumps(fields_summary, indent=2)}"
     )
 

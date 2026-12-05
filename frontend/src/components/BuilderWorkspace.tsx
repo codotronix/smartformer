@@ -137,10 +137,36 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
     }));
 
     setMessages((prev) => [...prev, userMsg]);
+    if (!promptText) setInput('');
+
+    // If user is in form mode and asks to start building the workflow without specifying approvers yet,
+    // switch to workflow mode locally instead of making a redundant LLM call.
+    const wantsWorkflowStart =
+      chatMode === 'form' &&
+      hasCreatedForm &&
+      /\bworkflow\b/i.test(text) &&
+      !text.includes('@');
+
+    if (wantsWorkflowStart) {
+      setChatMode('workflow');
+      setHasSentWorkflowMessage(false);
+      setPreviewTab('workflow');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now() + 1}`,
+          role: 'assistant',
+          content:
+            'Switched to Workflow mode. Tell me who should approve submissions (by email) and any conditions based on your form fields.',
+          timestamp: 'Just now',
+        },
+      ]);
+      return;
+    }
+
     if (chatMode === 'workflow') {
       setHasSentWorkflowMessage(true);
     }
-    if (!promptText) setInput('');
     setIsThinking(true);
 
     try {
