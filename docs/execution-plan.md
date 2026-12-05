@@ -77,16 +77,16 @@
 **Goal**: Connect the React frontend to the FastAPI backend and polish the end-to-end experience.
 
 ### Tasks
-- [ ] **4.1 Frontend API Client & Auth Context**:
+- [x] **4.1 Frontend API Client & Auth Context**:
   - Add `frontend/src/api/client.ts` with JWT token handling.
   - Build clean Login / Register page with a **Demo User Quick-Login** panel.
-- [ ] **4.2 Wire Split-Pane Builder**:
+- [x] **4.2 Wire Split-Pane Builder**:
   - Connect Smarty chat to `/api/ai/chat`.
   - Maintain an undo stack for AI-generated form updates.
   - Wire `Save Draft`, `Create Workflow`, and `Publish` (Public vs Private with allowed emails input).
-- [ ] **4.3 Wire Dashboard & Approval Loops**:
+- [x] **4.3 Wire Dashboard & Approval Loops**:
   - Connect *Public Forms*, *Private Forms*, *My Forms* (with Submissions viewer), *Pending Actions* (Approve/Reject + comment), and *Workflow Status* (stepper UI).
-- [ ] **4.4 End-to-End Verification**:
+- [x] **4.4 End-to-End Verification**:
   - Walk through the complete scenario from `first-prompt.md`:
     1. Log in as Creator -> ask Smarty to create *ABC International School Admission* form -> refine fields -> add conditional workflow -> publish as Public.
     2. Log in as Applicant -> find in *Public Forms* -> test validation errors -> submit valid form.

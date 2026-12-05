@@ -1,4 +1,4 @@
-import type { FormSubmission, SmartForm, User } from '../types/form';
+import type { FormSubmission, SmartForm, SmartWorkflowStep, User } from '../types/form';
 
 const TOKEN_KEY = 'smartformer-token';
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -42,6 +42,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     return undefined as T;
   }
   return res.json() as Promise<T>;
+}
+
+export interface AIChatResponse {
+  reply: string;
+  updatedForm?: SmartForm | null;
+  updatedWorkflow?: SmartWorkflowStep[] | null;
+}
+
+export interface AIChatRequest {
+  mode: 'form' | 'workflow';
+  message: string;
+  history: { role: 'user' | 'assistant'; content: string }[];
+  currentForm?: SmartForm;
 }
 
 export interface AuthResponse {
@@ -108,5 +121,12 @@ export const api = {
     request<FormSubmission>(`/api/submissions/${encodeURIComponent(submissionId)}/action`, {
       method: 'POST',
       body: JSON.stringify({ decision, comment }),
+    }),
+
+  // AI Agent (Smarty)
+  aiChat: (payload: AIChatRequest) =>
+    request<AIChatResponse>('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 };

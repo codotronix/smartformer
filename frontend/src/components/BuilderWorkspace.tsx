@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Bot,
   Code2,
   Eye,
   GitBranch,
   Globe,
+  Loader2,
   Lock,
   Save,
   Send,
@@ -12,39 +13,48 @@ import {
   Undo2,
   User as UserIcon,
 } from 'lucide-react';
+import { api } from '../api/client';
 import type { ChatMessage, SmartForm } from '../types/form';
 import { FormRenderer } from './FormRenderer';
 import { WorkflowVisualizer } from './WorkflowVisualizer';
 
 interface BuilderWorkspaceProps {
   initialForm: SmartForm;
-  onSaveForm: (form: SmartForm) => void;
+  onSaveForm: (form: SmartForm) => Promise<void> | void;
 }
 
 type PreviewTab = 'form' | 'workflow' | 'json';
+type ChatMode = 'form' | 'workflow';
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: 'm-1',
     role: 'assistant',
     content:
-      "Hi! I'm Smarty. Describe the form you want to build in plain English, and I'll generate the pages, fields, and validations for you. You can also test-drive the loaded sample form on the right.",
+      "Hi! I'm Smarty. Describe the form you want to build in plain English, and I'll generate the pages, fields, and validations for you.",
     timestamp: 'Just now',
   },
 ];
 
-const QUICK_PROMPTS = [
-  'Create a Customer Feedback Survey',
-  'Split Student Name or add Nationality field',
-  'Add Principal approval if salary > 100,000',
+const INITIAL_FORM_PROMPTS = [
+  'Create a school admission form for ABC International with student info, guardian contact, and household income',
+  'Build an internal expense reimbursement form with category, amount, date, and justification',
+  'Create an Annual Tech Summit RSVP form with name, work email, and preferred track',
 ];
 
 export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspaceProps) {
   const [draftForm, setDraftForm] = useState<SmartForm>(initialForm);
+  const [hasCreatedForm, setHasCreatedForm] = useState<boolean>(
+    initialForm.title !== 'Untitled Form' || initialForm.workflow.length > 0,
+  );
   const [undoStack, setUndoStack] = useState<SmartForm[]>([]);
   const [previewTab, setPreviewTab] = useState<PreviewTab>('form');
+  const [chatMode, setChatMode] = useState<ChatMode>('form');
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const [hasSentWorkflowMessage, setHasSentWorkflowMessage] = useState(false);
   const [input, setInput] = useState('');
+  const [isThinking, setIsThinking] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [privacyChoice, setPrivacyChoice] = useState<'public' | 'private'>(
     initialForm.privacy,
@@ -53,6 +63,21 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
     initialForm.allowedUsers.join(', '),
   );
   const [toast, setToast] = useState<string | null>(null);
+
+  const hasSentAnyUserMessage = messages.some((m) => m.role === 'user');
+
+  const workflowSuggestions = useMemo(() => {
+    const allFields = draftForm.pages.flatMap((p) => p.fields);
+    const numericField = allFields.find((f) => f.input === 'number');
+    const suggestions: string[] = [];
+    if (numericField) {
+      suggestions.push(
+        `finance@abc.edu approves if ${numericField.label} is greater than 1000`,
+      );
+    }
+    suggestions.push('principal@abc.edu reviews every submission');
+    return suggestions;
+  }, [draftForm.pages]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -72,9 +97,32 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
     showToast('Reverted to previous form version');
   };
 
-  const handleSend = (promptText?: string) => {
+  const handleEnterWorkflowMode = () => {
+    if (!hasCreatedForm || chatMode === 'workflow') return;
+    setChatMode('workflow');
+    setHasSentWorkflowMessage(false);
+    setPreviewTab('workflow');
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `m-${Date.now()}`,
+        role: 'assistant',
+        content:
+          'Switched to Workflow mode. Tell me who should approve submissions (by email) and any conditions based on your form fields.',
+        timestamp: 'Just now',
+      },
+    ]);
+  };
+
+  const handleBackToFormMode = () => {
+    if (chatMode === 'form') return;
+    setChatMode('form');
+    setPreviewTab('form');
+  };
+
+  const handleSend = async (promptText?: string) => {
     const text = (promptText ?? input).trim();
-    if (!text) return;
+    if (!text || isThinking) return;
 
     const userMsg: ChatMessage = {
       id: `m-${Date.now()}`,
@@ -83,150 +131,115 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
       timestamp: 'Just now',
     };
 
-    const lower = text.toLowerCase();
-    let reply = '';
-    let nextForm: SmartForm | null = null;
+    const historyPayload = messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
-    if (lower.includes('feedback') || lower.includes('survey')) {
-      nextForm = {
-        ...draftForm,
-        id: `form-feedback-${Date.now()}`,
-        title: 'Customer Product Feedback Survey',
-        description: 'Help us improve by sharing your experience in under 2 minutes.',
-        status: 'draft',
-        pages: [
-          {
-            id: 'page-fb-1',
-            name: 'Rating',
-            title: 'Overall Experience',
-            fields: [
-              {
-                id: 'respondent_email',
-                label: 'Email Address',
-                input: 'email',
-                placeholder: 'you@example.com',
-                validation: { required: true },
-              },
-              {
-                id: 'satisfaction',
-                label: 'How satisfied are you with SmartFormer?',
-                input: 'radio',
-                options: [
-                  { label: 'Very Satisfied', value: '5' },
-                  { label: 'Satisfied', value: '4' },
-                  { label: 'Neutral', value: '3' },
-                  { label: 'Needs Improvement', value: '2' },
-                ],
-                validation: { required: true },
-              },
-              {
-                id: 'comments',
-                label: 'What should we improve next?',
-                input: 'textarea',
-                placeholder: 'Share any suggestions...',
-                validation: { required: false, maxLength: 500 },
-              },
-            ],
-          },
-        ],
-        workflow: [],
-      };
-      reply =
-        'Created a 3-field Customer Feedback Survey with email format validation, a required satisfaction rating, and a 500-character limit on comments.';
-      setPreviewTab('form');
-    } else if (lower.includes('nationality') || lower.includes('split')) {
-      const updatedPages = draftForm.pages.map((p, idx) =>
-        idx === 0 && !p.fields.some((f) => f.id === 'nationality')
-          ? {
-              ...p,
-              fields: [
-                ...p.fields,
-                {
-                  id: 'nationality',
-                  label: 'Nationality',
-                  input: 'text' as const,
-                  placeholder: 'e.g. Indian',
-                  validation: {
-                    required: true,
-                    minLength: 2,
-                    pattern: '^[A-Za-z\\s]+$',
-                    errorMessage: 'Nationality must contain only letters.',
-                  },
-                },
-              ],
-            }
-          : p,
-      );
-      nextForm = { ...draftForm, pages: updatedPages };
-      reply =
-        'Added a required "Nationality" field to Page 1 with an alphabetic-only regex validation.';
-      setPreviewTab('form');
-    } else if (lower.includes('workflow') || lower.includes('approval') || lower.includes('principal')) {
-      nextForm = {
-        ...draftForm,
-        workflow: [
-          ...draftForm.workflow,
-          {
-            id: `step-${Date.now()}`,
-            name: 'Principal Escalation',
-            approverEmail: 'principal@abc.edu',
-            conditionLogic: 'AND',
-            conditions: [
-              { fieldId: 'parents_salary', operator: 'gt', value: 100000 },
-            ],
-          },
-        ],
-      };
-      reply =
-        'Added an approval step for principal@abc.edu triggered when Annual Household Income > 100,000. Switched to the Workflow tab so you can inspect it.';
-      setPreviewTab('workflow');
-    } else {
-      reply =
-        'Phase 1 Preview Mode: Smarty live LLM calls will be wired in Phase 3 via OpenRouter + LangGraph. Try one of the quick prompts above to test live schema updates and Undo!';
+    setMessages((prev) => [...prev, userMsg]);
+    if (chatMode === 'workflow') {
+      setHasSentWorkflowMessage(true);
     }
-
-    if (nextForm) {
-      applyFormUpdate(nextForm);
-    }
-
-    const aiMsg: ChatMessage = {
-      id: `m-${Date.now() + 1}`,
-      role: 'assistant',
-      content: reply,
-      timestamp: 'Just now',
-    };
-
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
     if (!promptText) setInput('');
+    setIsThinking(true);
+
+    try {
+      const res = await api.aiChat({
+        mode: chatMode,
+        message: text,
+        history: historyPayload,
+        currentForm: draftForm,
+      });
+
+      if (res.updatedForm) {
+        applyFormUpdate({
+          ...res.updatedForm,
+          id: draftForm.id,
+          createdBy: draftForm.createdBy,
+          status: draftForm.status,
+          privacy: draftForm.privacy,
+          allowedUsers: draftForm.allowedUsers,
+        });
+        setHasCreatedForm(true);
+        setPreviewTab(chatMode === 'workflow' ? 'workflow' : 'form');
+      } else if (res.updatedWorkflow) {
+        applyFormUpdate({
+          ...draftForm,
+          workflow: res.updatedWorkflow,
+        });
+        setPreviewTab('workflow');
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now() + 1}`,
+          role: 'assistant',
+          content: res.reply,
+          timestamp: 'Just now',
+        },
+      ]);
+    } catch (err) {
+      const errMsg =
+        err instanceof Error ? err.message : 'Failed to reach Smarty AI service.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now() + 1}`,
+          role: 'assistant',
+          content: `Error: ${errMsg}`,
+          timestamp: 'Just now',
+        },
+      ]);
+    } finally {
+      setIsThinking(false);
+    }
   };
 
-  const handleSaveDraft = () => {
-    const saved: SmartForm = { ...draftForm, status: 'draft', updatedAt: new Date().toISOString() };
-    setDraftForm(saved);
-    onSaveForm(saved);
-    showToast('Saved as draft');
+  const handleSaveDraft = async () => {
+    setIsSaving(true);
+    try {
+      const saved: SmartForm = {
+        ...draftForm,
+        status: 'draft',
+        updatedAt: new Date().toISOString(),
+      };
+      setDraftForm(saved);
+      await onSaveForm(saved);
+      showToast('Saved as draft');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleConfirmPublish = () => {
-    const parsedAllowed =
-      privacyChoice === 'private'
-        ? allowedEmailsText
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [];
-    const published: SmartForm = {
-      ...draftForm,
-      status: 'published',
-      privacy: privacyChoice,
-      allowedUsers: parsedAllowed,
-      updatedAt: new Date().toISOString(),
-    };
-    setDraftForm(published);
-    onSaveForm(published);
-    setShowPublishModal(false);
-    showToast(`Published as ${privacyChoice} form`);
+  const handleConfirmPublish = async () => {
+    setIsSaving(true);
+    try {
+      const parsedAllowed =
+        privacyChoice === 'private'
+          ? allowedEmailsText
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : [];
+      const published: SmartForm = {
+        ...draftForm,
+        status: 'published',
+        privacy: privacyChoice,
+        allowedUsers: parsedAllowed,
+        updatedAt: new Date().toISOString(),
+      };
+      setDraftForm(published);
+      await onSaveForm(published);
+      setShowPublishModal(false);
+      showToast(`Published as ${privacyChoice} form`);
+    } finally {
+      setIsSaving(false);
+    }
   };
+
+  const showInitialPrompts = chatMode === 'form' && !hasSentAnyUserMessage;
+  const showWorkflowPrompts = chatMode === 'workflow' && !hasSentWorkflowMessage;
 
   return (
     <div className="flex h-[calc(100vh-8.5rem)] min-h-[580px] flex-col gap-4 lg:flex-row">
@@ -238,15 +251,26 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Smarty</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Smarty
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                AI Form & Workflow Architect
+                {chatMode === 'workflow'
+                  ? 'Configuring approval workflow'
+                  : 'AI Form & Workflow Architect'}
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-            Phase 1 Mock
-          </span>
+
+          {chatMode === 'workflow' && (
+            <button
+              type="button"
+              onClick={handleBackToFormMode}
+              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Back to Form
+            </button>
+          )}
         </div>
 
         {/* Messages */}
@@ -280,23 +304,38 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
               </div>
             </div>
           ))}
+
+          {isThinking && (
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+              Smarty is thinking...
+            </div>
+          )}
         </div>
 
-        {/* Quick prompts */}
-        <div className="border-t border-slate-100 px-4 pt-2.5 pb-1 dark:border-slate-800">
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => handleSend(q)}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-600 dark:hover:bg-blue-950/60 dark:hover:text-blue-300 transition-colors"
-              >
-                {q}
-              </button>
-            ))}
+        {/* Suggested prompts (only before first message in current mode) */}
+        {(showInitialPrompts || showWorkflowPrompts) && (
+          <div className="border-t border-slate-100 px-4 pt-2.5 pb-1 dark:border-slate-800">
+            <p className="mb-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+              Try asking Smarty:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(showWorkflowPrompts ? workflowSuggestions : INITIAL_FORM_PROMPTS).map(
+                (q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    disabled={isThinking}
+                    onClick={() => handleSend(q)}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-left text-[11px] font-medium text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-600 dark:hover:bg-blue-950/60 dark:hover:text-blue-300 transition-colors"
+                  >
+                    {q}
+                  </button>
+                ),
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Input bar */}
         <form
@@ -304,18 +343,24 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
             e.preventDefault();
             handleSend();
           }}
-          className="flex items-center gap-2 p-3"
+          className="flex items-center gap-2 border-t border-slate-100 p-3 dark:border-slate-800"
         >
           <input
             type="text"
             value={input}
+            disabled={isThinking}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Describe a form or ask Smarty to edit fields..."
-            className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-950 dark:focus:ring-blue-900/40"
+            placeholder={
+              chatMode === 'workflow'
+                ? 'Describe approval steps & conditions...'
+                : 'Describe a form or ask Smarty to edit fields...'
+            }
+            className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-950 dark:focus:ring-blue-900/40"
           />
           <button
             type="submit"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+            disabled={isThinking || !input.trim()}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
             aria-label="Send message"
           >
             <Send className="h-4 w-4" />
@@ -340,18 +385,20 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
               <Eye className="h-3.5 w-3.5" />
               Form Preview
             </button>
-            <button
-              type="button"
-              onClick={() => setPreviewTab('workflow')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                previewTab === 'workflow'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
-            >
-              <GitBranch className="h-3.5 w-3.5" />
-              Workflow ({draftForm.workflow.length})
-            </button>
+            {hasCreatedForm && (
+              <button
+                type="button"
+                onClick={() => setPreviewTab('workflow')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  previewTab === 'workflow'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                Workflow ({draftForm.workflow.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPreviewTab('json')}
@@ -366,7 +413,7 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleUndo}
@@ -376,18 +423,30 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
               <Undo2 className="h-3.5 w-3.5" />
               Undo
             </button>
+            {hasCreatedForm && (
+              <button
+                type="button"
+                onClick={handleEnterWorkflowMode}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <GitBranch className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                Create Workflow
+              </button>
+            )}
             <button
               type="button"
+              disabled={isSaving}
               onClick={handleSaveDraft}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Save className="h-3.5 w-3.5" />
               Save Draft
             </button>
             <button
               type="button"
+              disabled={isSaving}
               onClick={() => setShowPublishModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               Publish
             </button>
@@ -492,8 +551,9 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
               </button>
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={handleConfirmPublish}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               >
                 Confirm Publish
               </button>

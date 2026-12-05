@@ -42,7 +42,31 @@ All seeded test accounts share the same password: **`password123`**
 
 ---
 
-## 4. Resetting the Demo Database
+## 4. Example Initial Prompts for Smarty (Copy & Paste)
+
+Use these prompts in **Create Form & Workflow** during a live demo:
+
+### A. Initial Form Creation Prompts
+1. **School Admission Form (Multi-page)**:
+   > I want to create an admission application form for ABC International School. Page 1 should collect Student Full Name, Date of Birth, and Grade Applying For. Page 2 should collect Guardian Email, Phone Number, and Annual Household Income. Page 3 should have a confirmation checkbox.
+2. **Employee Leave Request**:
+   > Create an Employee Leave Request form with Employee Email, Leave Type (Sick, Casual, Annual), Start Date, End Date, and Reason.
+3. **IT Hardware Request**:
+   > Build a 2-page IT Equipment Request form. Page 1: Employee Name, Department, and Manager Email. Page 2: Equipment Type (Laptop, Monitor, Keyboard), Estimated Cost in USD, and Justification.
+
+### B. Follow-up Form Refinement Prompts
+> Please split Student Full Name into First Name and Last Name, and add a Nationality field on Page 1.
+
+> Make Phone Number required and validate that it is 10 to 15 digits.
+
+### C. Conditional Workflow Prompts (after clicking **Create Workflow**)
+> Route to finance@abc.edu for Finance Verification if Annual Household Income is greater than 100000, and then to principal@abc.edu for Principal Review for all submissions.
+
+> Require approval from finance@abc.edu only if Estimated Cost is greater than or equal to 500.
+
+---
+
+## 5. Resetting the Demo Database
 
 To restore all test users, sample forms, and initial submissions back to their clean state:
 
