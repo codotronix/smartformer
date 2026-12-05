@@ -60,15 +60,15 @@
 **Goal**: Power the *Create Form and Workflow* chat with Smarty using OpenRouter and structured output.
 
 ### Tasks
-- [ ] **3.1 Configure OpenRouter Client**:
+- [x] **3.1 Configure OpenRouter Client**:
   - Read `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (with a sensible default) from `backend/.env`.
-- [ ] **3.2 Build Smarty Agent**:
+- [x] **3.2 Build Smarty Agent**:
   - Create `backend/app/services/smarty_agent.py` using LangGraph/LangChain structured output.
   - Support `mode='form'` (creates or iteratively edits `SmartForm` pages/fields/validations) and `mode='workflow'` (creates `SmartWorkflowStep[]` referencing valid `fieldId`s).
   - Validate generated regex patterns with `re.compile` and sanitize/repair invalid `fieldId` references before returning.
-- [ ] **3.3 Expose `/api/ai/chat`**:
+- [x] **3.3 Expose `/api/ai/chat`**:
   - Wire endpoint to `smarty_agent.py` with clean error handling (e.g., missing API key, rate limits).
-- [ ] **3.4 Phase 3 Verification**:
+- [x] **3.4 Phase 3 Verification**:
   - Test form creation, conversational field splitting/editing, and conditional workflow generation via API / pytest (with mocked LLM in unit tests + live smoke test with OpenRouter).
 
 ---

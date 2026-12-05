@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.db.database import SessionLocal
 from app.db.seed import seed_database
-from app.routers import auth, forms, submissions
+from app.routers import ai, auth, forms, submissions
 
 load_dotenv()
 
@@ -32,6 +32,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(forms.router)
 app.include_router(submissions.router)
+app.include_router(ai.router)
 
 
 @app.get("/api/health")
