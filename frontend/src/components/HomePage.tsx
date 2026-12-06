@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { User } from '../types/form';
+import { HeroDemo } from './HeroDemo';
 import { SmartyAvatar } from './SmartyAvatar';
 
 export type AppNavTab =
@@ -113,30 +114,51 @@ export function HomePage({ user, counts, onNavigate }: HomePageProps) {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      {/* Hero Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <SmartyAvatar className="h-14 w-14 shrink-0" />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Welcome back, {user.name.split(' ')[0]}
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              What would you like to work on today? Pick a workspace below or learn more
-              about SmartFormer.
-            </p>
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Hero Section with Live Looping Demo */}
+      <div className="grid items-center gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-12 lg:p-7">
+        <div className="space-y-4 lg:col-span-5">
+          <div className="flex items-center gap-3">
+            <SmartyAvatar className="h-12 w-12 shrink-0" />
+            <div>
+              <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                Welcome back, {user.name.split(' ')[0]}
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                Build forms & approvals in plain English
+              </h1>
+            </div>
+          </div>
+
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            Describe what you need to <span className="font-semibold text-slate-800 dark:text-slate-200">Smarty</span>,
+            refine fields conversationally, and route submissions to approvers by email—no
+            drag-and-drop boilerplate.
+          </p>
+
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigate('create')}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-blue-700 active:scale-[0.97]"
+            >
+              <Sparkles className="h-4 w-4" />
+              Build with Smarty
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('about')}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-100 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              About SmartFormer
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('about')}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-100 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-          About SmartFormer
-        </button>
+        <div className="lg:col-span-7">
+          <HeroDemo />
+        </div>
       </div>
 
       {/* Navigation Cards Grid */}

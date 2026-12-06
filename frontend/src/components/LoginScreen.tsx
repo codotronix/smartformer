@@ -19,6 +19,7 @@ export function LoginScreen({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [demoUsers, setDemoUsers] = useState<User[]>([]);
@@ -35,6 +36,12 @@ export function LoginScreen({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (mode === 'register' && password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
     setLoading(true);
     try {
       const res =
@@ -84,6 +91,7 @@ export function LoginScreen({
               type="button"
               onClick={() => {
                 setMode('login');
+                setConfirmPassword('');
                 setError(null);
               }}
               className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors ${
@@ -98,6 +106,7 @@ export function LoginScreen({
               type="button"
               onClick={() => {
                 setMode('register');
+                setConfirmPassword('');
                 setError(null);
               }}
               className={`flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors ${
@@ -148,12 +157,30 @@ export function LoginScreen({
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-blue-900/40"
               />
             </div>
+
+            {mode === 'register' && (
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Confirm Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-blue-900/40"
+                />
+              </div>
+            )}
 
             {error && (
               <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">

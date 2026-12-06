@@ -112,3 +112,6 @@
   - Create `frontend/src/components/AboutPage.tsx` explaining what SmartFormer is, how Smarty works, how conditional approval workflows work, and how to get started.
 - [x] **5.4 Phase 5 Verification**:
   - Verify `npm run build` (`tsc -b && vite build`) passes with zero errors in both Day and Night modes.
+- [x] **5.5 Signup Confirm Password & Animated Home Hero Demo**:
+  - Add a Confirm Password (`re-password`) field with mismatch validation on the Signup tab of `LoginScreen.tsx`.
+  - Build a lightweight, data-driven looping demo component (`frontend/src/components/HeroDemo.tsx`) showing Smarty creating a form from a prompt and applying a follow-up edit in real time, and integrate it into the `HomePage.tsx` hero section (supporting both Day and Night modes).
