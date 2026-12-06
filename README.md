@@ -43,6 +43,19 @@ The app runs at `http://localhost:5173` and proxies `/api/*` to the FastAPI back
 
 ---
 
+## Deploying with Docker
+
+SmartFormer uses a multi-stage `Dockerfile` (Node 22 Alpine for Vite + `uv` Python 3.12 builder + non-root slim runtime serving both the API and static SPA on port `8000` with a persistent `/data` volume for SQLite).
+
+```bash
+# Ensure backend/.env exists with your OPENROUTER_API_KEY and JWT_SECRET
+docker compose up --build -d
+```
+
+Open `http://localhost:8000` (health check: `http://localhost:8000/api/health`).
+
+---
+
 ## Running Tests & Build
 ```bash
 # Backend unit & API tests
