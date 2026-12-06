@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Code2,
   Eye,
+  FilePlus2,
   GitBranch,
   Globe,
   Loader2,
@@ -20,6 +21,7 @@ import { WorkflowVisualizer } from './WorkflowVisualizer';
 interface BuilderWorkspaceProps {
   initialForm: SmartForm;
   onSaveForm: (form: SmartForm) => Promise<void> | void;
+  onNewForm: () => void;
 }
 
 type PreviewTab = 'form' | 'workflow' | 'json';
@@ -41,7 +43,11 @@ const INITIAL_FORM_PROMPTS = [
   'Create an Annual Tech Summit RSVP form with name, work email, and preferred track',
 ];
 
-export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspaceProps) {
+export function BuilderWorkspace({
+  initialForm,
+  onSaveForm,
+  onNewForm,
+}: BuilderWorkspaceProps) {
   const [draftForm, setDraftForm] = useState<SmartForm>(initialForm);
   const [hasCreatedForm, setHasCreatedForm] = useState<boolean>(
     initialForm.title !== 'Untitled Form' || initialForm.workflow.length > 0,
@@ -437,6 +443,14 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onNewForm}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <FilePlus2 className="h-3.5 w-3.5" />
+              New
+            </button>
             <button
               type="button"
               onClick={handleUndo}

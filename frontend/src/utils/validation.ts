@@ -32,10 +32,10 @@ export function validateField(field: SmartFormField, rawValue: unknown): string 
     if (Number.isNaN(num)) {
       return validation.errorMessage || `${label} must be a valid number.`;
     }
-    if (validation.min !== undefined && num < validation.min) {
+    if (validation.min != null && num < validation.min) {
       return validation.errorMessage || `${label} must be at least ${validation.min}.`;
     }
-    if (validation.max !== undefined && num > validation.max) {
+    if (validation.max != null && num > validation.max) {
       return validation.errorMessage || `${label} must be at most ${validation.max}.`;
     }
   }
@@ -53,14 +53,14 @@ export function validateField(field: SmartFormField, rawValue: unknown): string 
   if (input !== 'checkbox') {
     const text = String(rawValue).trim();
 
-    if (validation.minLength !== undefined && text.length < validation.minLength) {
+    if (validation.minLength != null && text.length < validation.minLength) {
       return (
         validation.errorMessage ||
         `${label} must be at least ${validation.minLength} characters.`
       );
     }
 
-    if (validation.maxLength !== undefined && text.length > validation.maxLength) {
+    if (validation.maxLength != null && text.length > validation.maxLength) {
       return (
         validation.errorMessage ||
         `${label} must be at most ${validation.maxLength} characters.`
