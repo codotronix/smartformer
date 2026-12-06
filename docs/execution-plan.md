@@ -92,3 +92,23 @@
     2. Log in as Applicant -> find in *Public Forms* -> test validation errors -> submit valid form.
     3. Verify *Workflow Status* shows `in_review` -> log in as Approver -> see in *Pending Actions* -> Approve -> verify final `approved` status.
   - Update `README.md` with clear setup & run instructions.
+
+---
+
+## Phase 5: Visual Identity, Home Landing Page & About Page
+**Goal**: Establish a cohesive visual design system (`docs/visual-guide.md`), give Smarty & SmartFormer a distinct SVG mascot/favicon, and add a Home landing page and About page.
+
+### Tasks
+- [x] **5.0 Visual Guide**:
+  - Create `docs/visual-guide.md` defining Day & Night color tokens, typography, card/button surfaces, micro-animations, and dual-theme rules.
+  - Reference `docs/visual-guide.md` in `AGENTS.md`.
+- [x] **5.1 Smarty SVG Identity & Favicon**:
+  - Create a custom SVG face icon for Smarty (`frontend/src/components/SmartyAvatar.tsx`) and save `frontend/public/favicon.svg` linked in `frontend/index.html`.
+  - Display Smarty's SVG face in the chat header, assistant message avatars, and app branding.
+- [x] **5.2 Home / Landing Page**:
+  - Create `frontend/src/components/HomePage.tsx` with interactive cards for all core workflows (*Create Form & Workflow*, *Public Forms*, *Private Forms*, *My Forms*, *Pending Actions* with live badge, *Workflow Status*, and *About*).
+  - Set `home` as the default landing view after login (and add **Home** to the sidebar).
+- [x] **5.3 About Page**:
+  - Create `frontend/src/components/AboutPage.tsx` explaining what SmartFormer is, how Smarty works, how conditional approval workflows work, and how to get started.
+- [x] **5.4 Phase 5 Verification**:
+  - Verify `npm run build` (`tsc -b && vite build`) passes with zero errors in both Day and Night modes.

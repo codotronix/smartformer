@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertCircle, LogIn, Moon, Sun, UserPlus } from 'lucide-react';
 import { api, setStoredToken } from '../api/client';
 import type { User } from '../types/form';
+import { SmartyAvatar } from './SmartyAvatar';
 
 interface LoginScreenProps {
   theme: 'light' | 'dark';
@@ -68,10 +69,8 @@ export function LoginScreen({
 
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-base font-bold text-white shadow-xs">
-            SF
-          </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <SmartyAvatar className="mx-auto h-14 w-14" />
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             SmartFormer
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

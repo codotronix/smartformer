@@ -6,6 +6,7 @@ Welcome to **SmartFormer**, an AI-assisted form and approval-workflow builder.
 Before making any architectural decisions, scaffolding files, or writing code in this repository, you **MUST** read and understand:
 1. [docs/architecture.md](./docs/architecture.md) — Product requirements, unified TypeScript/Pydantic schemas, SQLite database design, API contracts, AI agent design, and Architecture Decision Records (ADRs).
 2. [docs/execution-plan.md](./docs/execution-plan.md) — Phased implementation roadmap and verification checklist.
+3. [docs/visual-guide.md](./docs/visual-guide.md) — Day/Night color tokens, typography, motion standards, and Smarty brand identity (mandatory for any UI/UX work).
 
 For original product context, you may also reference [first-prompt.md](./first-prompt.md).
 

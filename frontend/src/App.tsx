@@ -7,7 +7,9 @@ import {
   FileText,
   FolderKanban,
   Globe,
+  Home,
   Inbox,
+  Info,
   Lock,
   LogOut,
   Moon,
@@ -18,13 +20,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api, getStoredToken, setStoredToken } from './api/client';
+import { AboutPage } from './components/AboutPage';
 import { BuilderWorkspace } from './components/BuilderWorkspace';
 import { FormRenderer } from './components/FormRenderer';
+import { type AppNavTab, HomePage } from './components/HomePage';
 import { LoginScreen } from './components/LoginScreen';
+import { SmartyAvatar } from './components/SmartyAvatar';
 import { WorkflowVisualizer } from './components/WorkflowVisualizer';
 import type { FormSubmission, SmartForm, User } from './types/form';
-
-type NavTab = 'create' | 'public' | 'private' | 'mine' | 'pending' | 'status';
 
 function createBlankForm(userEmail: string): SmartForm {
   return {
@@ -69,7 +72,7 @@ export function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
 
-  const [activeTab, setActiveTab] = useState<NavTab>('create');
+  const [activeTab, setActiveTab] = useState<AppNavTab>('home');
   const [publicForms, setPublicForms] = useState<SmartForm[]>([]);
   const [privateForms, setPrivateForms] = useState<SmartForm[]>([]);
   const [myForms, setMyForms] = useState<SmartForm[]>([]);
@@ -136,7 +139,7 @@ export function App() {
   const handleAuthenticated = (user: User) => {
     setCurrentUser(user);
     setBuilderForm(createBlankForm(user.email));
-    setActiveTab('public');
+    setActiveTab('home');
   };
 
   const handleLogout = () => {
@@ -230,11 +233,12 @@ export function App() {
   }
 
   const navItems: {
-    id: NavTab;
+    id: AppNavTab;
     label: string;
     icon: typeof Sparkles;
     badge?: number;
   }[] = [
+    { id: 'home', label: 'Home', icon: Home },
     { id: 'create', label: 'Create Form & Workflow', icon: Sparkles },
     { id: 'public', label: 'Public Forms', icon: Globe },
     { id: 'private', label: 'Private Forms', icon: Lock },
@@ -246,17 +250,26 @@ export function App() {
       badge: pendingActions.length > 0 ? pendingActions.length : undefined,
     },
     { id: 'status', label: 'Workflow Status', icon: Activity },
+    { id: 'about', label: 'About', icon: Info },
   ];
+
+  const navigateTo = (tab: AppNavTab) => {
+    setActiveTab(tab);
+    setActiveFillForm(null);
+    setInspectForm(null);
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:flex-row">
       {/* Sidebar */}
       <aside className="flex w-full shrink-0 flex-col border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:w-64 md:border-r md:border-b-0">
         <div className="flex h-14 items-center justify-between border-b border-slate-100 px-5 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-sm">
-              SF
-            </div>
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-85"
+          >
+            <SmartyAvatar className="h-8 w-8 shrink-0" />
             <div>
               <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 SmartFormer
@@ -265,7 +278,7 @@ export function App() {
                 AI Forms & Workflows
               </p>
             </div>
-          </div>
+          </button>
 
           <button
             type="button"
@@ -290,11 +303,7 @@ export function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setActiveFillForm(null);
-                  setInspectForm(null);
-                }}
+                onClick={() => navigateTo(item.id)}
                 className={`flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300'
@@ -359,6 +368,22 @@ export function App() {
             </button>
           </div>
         )}
+
+        {activeTab === 'home' && (
+          <HomePage
+            user={currentUser}
+            counts={{
+              publicForms: publicForms.length,
+              privateForms: privateForms.length,
+              myForms: myForms.length,
+              pendingActions: pendingActions.length,
+              mySubmissions: mySubmissions.length,
+            }}
+            onNavigate={navigateTo}
+          />
+        )}
+
+        {activeTab === 'about' && <AboutPage onNavigate={navigateTo} />}
 
         {activeTab === 'create' && builderForm && (
           <BuilderWorkspace

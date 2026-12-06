@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Bot,
   Code2,
   Eye,
   GitBranch,
@@ -9,13 +8,13 @@ import {
   Lock,
   Save,
   Send,
-  Sparkles,
   Undo2,
   User as UserIcon,
 } from 'lucide-react';
 import { api } from '../api/client';
 import type { ChatMessage, SmartForm } from '../types/form';
 import { FormRenderer } from './FormRenderer';
+import { SmartyAvatar } from './SmartyAvatar';
 import { WorkflowVisualizer } from './WorkflowVisualizer';
 
 interface BuilderWorkspaceProps {
@@ -273,9 +272,7 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
       <div className="flex w-full flex-col rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 lg:w-[42%]">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            <SmartyAvatar className="h-9 w-9 shrink-0" />
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Smarty
@@ -310,13 +307,13 @@ export function BuilderWorkspace({ initialForm, onSaveForm }: BuilderWorkspacePr
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                   m.role === 'user'
                     ? 'bg-slate-800 text-white dark:bg-slate-700'
-                    : 'bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400'
+                    : ''
                 }`}
               >
                 {m.role === 'user' ? (
                   <UserIcon className="h-3.5 w-3.5" />
                 ) : (
-                  <Bot className="h-3.5 w-3.5" />
+                  <SmartyAvatar className="h-7 w-7" />
                 )}
               </div>
               <div
