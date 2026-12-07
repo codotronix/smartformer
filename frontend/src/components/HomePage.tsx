@@ -20,7 +20,8 @@ export type AppNavTab =
   | 'mine'
   | 'pending'
   | 'status'
-  | 'about';
+  | 'about'
+  | 'settings';
 
 interface HomePageProps {
   user: User;

@@ -48,3 +48,17 @@ class AIChatResponse(BaseModel):
     reply: str
     updatedForm: SmartForm | None = None
     updatedWorkflow: list[SmartWorkflowStep] | None = None
+
+
+class AgentSettingsResponse(BaseModel):
+    baseUrl: str
+    modelName: str
+    hasCustomKey: bool
+    apiKeyPreview: str | None = None
+    usingCustomConfig: bool
+
+
+class AgentSettingsUpdate(BaseModel):
+    baseUrl: str | None = None
+    modelName: str | None = None
+    apiKey: str | None = None

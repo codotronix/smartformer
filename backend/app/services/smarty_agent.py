@@ -27,6 +27,9 @@ class SmartyAgentState(TypedDict):
     message: str
     history: list[AIChatMessage]
     current_form: SmartForm | None
+    api_key: str | None
+    base_url: str | None
+    model_name: str | None
     response: AIChatResponse | None
 
 
@@ -58,17 +61,26 @@ def sanitize_workflow(
     return cleaned_steps
 
 
-def _build_llm() -> ChatOpenAI:
-    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if not api_key:
+def _build_llm(
+    api_key: str | None = None,
+    base_url: str | None = None,
+    model_name: str | None = None,
+) -> ChatOpenAI:
+    resolved_key = (api_key or os.getenv("OPENROUTER_API_KEY", "")).strip()
+    if not resolved_key:
         raise MissingAPIKeyError(
-            "OPENROUTER_API_KEY is not set. Add it to backend/.env to use Smarty."
+            "No API key configured. Add OPENROUTER_API_KEY to backend/.env or set a custom key in Settings -> Agent."
         )
-    model = os.getenv("OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL).strip() or DEFAULT_OPENROUTER_MODEL
+    resolved_model = (
+        model_name or os.getenv("OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL)
+    ).strip() or DEFAULT_OPENROUTER_MODEL
+    resolved_url = (
+        base_url or os.getenv("OPENROUTER_BASE_URL", OPENROUTER_BASE_URL)
+    ).strip() or OPENROUTER_BASE_URL
     return ChatOpenAI(
-        model=model,
-        api_key=api_key,
-        base_url=OPENROUTER_BASE_URL,
+        model=resolved_model,
+        api_key=resolved_key,
+        base_url=resolved_url,
         temperature=0.2,
     )
 
@@ -104,7 +116,11 @@ def _run_form_node(state: SmartyAgentState) -> dict[str, Any]:
         f"Current Form JSON:\n{form_context}"
     )
 
-    llm = _build_llm().with_structured_output(SmartyFormOutput)
+    llm = _build_llm(
+        api_key=state.get("api_key"),
+        base_url=state.get("base_url"),
+        model_name=state.get("model_name"),
+    ).with_structured_output(SmartyFormOutput)
     messages = [
         SystemMessage(content=system_prompt),
         *_to_langchain_history(state["history"]),
@@ -168,7 +184,11 @@ def _run_workflow_node(state: SmartyAgentState) -> dict[str, Any]:
         f"Available Form Fields:\n{json.dumps(fields_summary, indent=2)}"
     )
 
-    llm = _build_llm().with_structured_output(SmartyWorkflowOutput)
+    llm = _build_llm(
+        api_key=state.get("api_key"),
+        base_url=state.get("base_url"),
+        model_name=state.get("model_name"),
+    ).with_structured_output(SmartyWorkflowOutput)
     messages = [
         SystemMessage(content=system_prompt),
         *_to_langchain_history(state["history"]),
@@ -213,13 +233,21 @@ def build_smarty_graph():
 _smarty_graph = build_smarty_graph()
 
 
-def run_smarty_chat(req: AIChatRequest) -> AIChatResponse:
+def run_smarty_chat(
+    req: AIChatRequest,
+    api_key: str | None = None,
+    base_url: str | None = None,
+    model_name: str | None = None,
+) -> AIChatResponse:
     result = _smarty_graph.invoke(
         {
             "mode": req.mode,
             "message": req.message,
             "history": req.history,
             "current_form": req.currentForm,
+            "api_key": api_key,
+            "base_url": base_url,
+            "model_name": model_name,
             "response": None,
         }
     )

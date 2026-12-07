@@ -35,6 +35,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch {
       // ignore non-JSON error
     }
+    if (res.status === 401 && !path.startsWith('/api/auth/')) {
+      setStoredToken(null);
+      window.dispatchEvent(new CustomEvent('smartformer:unauthorized'));
+    }
     throw new Error(message);
   }
 
@@ -55,6 +59,14 @@ export interface AIChatRequest {
   message: string;
   history: { role: 'user' | 'assistant'; content: string }[];
   currentForm?: SmartForm;
+}
+
+export interface AgentSettings {
+  baseUrl: string;
+  modelName: string;
+  hasCustomKey: boolean;
+  apiKeyPreview: string | null;
+  usingCustomConfig: boolean;
 }
 
 export interface AuthResponse {
@@ -126,6 +138,34 @@ export const api = {
   // AI Agent (Smarty)
   aiChat: (payload: AIChatRequest) =>
     request<AIChatResponse>('/api/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Settings
+  getAgentSettings: () => request<AgentSettings>('/api/settings/agent'),
+
+  updateAgentSettings: (payload: {
+    baseUrl?: string;
+    modelName?: string;
+    apiKey?: string;
+  }) =>
+    request<AgentSettings>('/api/settings/agent', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  resetAgentSettings: () =>
+    request<AgentSettings>('/api/settings/agent', {
+      method: 'DELETE',
+    }),
+
+  testAgentConnection: (payload: {
+    baseUrl: string;
+    modelName: string;
+    apiKey?: string;
+  }) =>
+    request<{ ok: boolean; message: string }>('/api/settings/agent/test', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

@@ -165,4 +165,40 @@ def test_ai_chat_endpoint_missing_api_key_returns_400(monkeypatch):
             json={"mode": "form", "message": "Create a feedback form"},
         )
     assert res.status_code == 400
-    assert "OPENROUTER_API_KEY" in res.json()["detail"]
+    assert "OPENROUTER_API_KEY" in res.json()["detail"] or "Settings -> Agent" in res.json()["detail"]
+
+
+def test_agent_settings_crud_and_reset(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with TestClient(app) as client:
+        token = _get_token(client, "creator@smartformer.dev")
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Initial default state
+        get_res = client.get("/api/settings/agent", headers=headers)
+        assert get_res.status_code == 200
+        assert get_res.json()["usingCustomConfig"] is False
+
+        # Save custom endpoint, model, and API key
+        put_res = client.put(
+            "/api/settings/agent",
+            headers=headers,
+            json={
+                "baseUrl": "https://api.openai.com/v1",
+                "modelName": "gpt-4o-mini",
+                "apiKey": "sk-test-1234567890abcd",
+            },
+        )
+        assert put_res.status_code == 200
+        body = put_res.json()
+        assert body["usingCustomConfig"] is True
+        assert body["hasCustomKey"] is True
+        assert body["baseUrl"] == "https://api.openai.com/v1"
+        assert body["modelName"] == "gpt-4o-mini"
+        assert body["apiKeyPreview"] == "sk-t••••••••abcd"
+
+        # Reset back to server default
+        del_res = client.delete("/api/settings/agent", headers=headers)
+        assert del_res.status_code == 200
+        assert del_res.json()["usingCustomConfig"] is False
+        assert del_res.json()["hasCustomKey"] is False

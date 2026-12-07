@@ -14,6 +14,7 @@ import {
   Moon,
   Plus,
   Search,
+  Settings,
   Sparkles,
   Sun,
   XCircle,
@@ -24,6 +25,7 @@ import { BuilderWorkspace } from './components/BuilderWorkspace';
 import { FormRenderer } from './components/FormRenderer';
 import { type AppNavTab, HomePage } from './components/HomePage';
 import { LoginScreen } from './components/LoginScreen';
+import { SettingsPage } from './components/SettingsPage';
 import { SmartyAvatar } from './components/SmartyAvatar';
 import { SubmissionAccordionList } from './components/SubmissionAccordionList';
 import { SubmissionStatusBadge } from './components/SubmissionTimeline';
@@ -112,6 +114,17 @@ export function App() {
       showBanner(err instanceof Error ? err.message : 'Failed to load data from server.');
     }
   }, [currentUser, searchQuery]);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setCurrentUser(null);
+      setBuilderForm(null);
+      setActiveFillForm(null);
+      setInspectForm(null);
+    };
+    window.addEventListener('smartformer:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('smartformer:unauthorized', onUnauthorized);
+  }, []);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -251,6 +264,7 @@ export function App() {
       badge: pendingActions.length > 0 ? pendingActions.length : undefined,
     },
     { id: 'status', label: 'Workflow Status', icon: Activity },
+    { id: 'settings', label: 'Settings', icon: Settings },
     { id: 'about', label: 'About', icon: Info },
   ];
 
@@ -388,6 +402,8 @@ export function App() {
         )}
 
         {activeTab === 'about' && <AboutPage onNavigate={navigateTo} />}
+
+        {activeTab === 'settings' && <SettingsPage />}
 
         {activeTab === 'create' && builderForm && (
           <BuilderWorkspace

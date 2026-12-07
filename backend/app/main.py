@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.db.database import SessionLocal
 from app.db.seed import seed_database
-from app.routers import ai, auth, forms, submissions
+from app.routers import ai, auth, forms, settings, submissions
 
 
 @asynccontextmanager
@@ -38,6 +38,7 @@ app.include_router(auth.router)
 app.include_router(forms.router)
 app.include_router(submissions.router)
 app.include_router(ai.router)
+app.include_router(settings.router)
 
 
 @app.get("/api/health")
