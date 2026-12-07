@@ -52,6 +52,51 @@ A single authenticated user can act as a **Form Creator**, **Form Filler**, and 
 | **AI / Agent** | LangChain / LangGraph + OpenRouter API | OpenAI-compatible `ChatOpenAI` pointed at `https://openrouter.ai/api/v1` using `OPENROUTER_API_KEY`. |
 | **Auth** | Email + Password + JWT (Bearer token) | Passwords hashed with `bcrypt` / `passlib`. Seeded demo accounts for instant multi-user testing. |
 
+### 2.1 System Architecture
+
+```mermaid
+flowchart LR
+    User["Browser / React 19 SPA"] -->|"JWT Bearer + JSON (/api/*)"| API["FastAPI Backend"]
+
+    subgraph Frontend["Frontend (Vite + TypeScript + Tailwind)"]
+        Builder["BuilderWorkspace + Smarty Chat"]
+        Renderer["FormRenderer + Client Validation"]
+        Inbox["Pending Actions + Accordion Timeline"]
+    end
+
+    User --- Frontend
+
+    subgraph Backend["Backend (FastAPI + Python 3.12)"]
+        Auth["Auth Router (JWT + bcrypt)"]
+        FormsAPI["Forms & Submissions Routers"]
+        Validator["Server Validator (validator.py)"]
+        Engine["Workflow Engine (workflow_engine.py)"]
+        Agent["Smarty Agent (LangGraph)"]
+        API --- Auth
+        API --- FormsAPI
+        FormsAPI --> Validator
+        FormsAPI --> Engine
+        API --- Agent
+    end
+
+    Auth --> DB[("SQLite (smartformer.db)")]
+    FormsAPI --> DB
+    Agent -->|"Structured Output"| OpenRouter["OpenRouter LLM API"]
+    Agent -.->|"Traces"| LangSmith["LangSmith Observability"]
+```
+
+### 2.2 Submission & Approval Lifecycle
+
+```mermaid
+flowchart LR
+    Submit(["Submit Form"]) --> Eval{"Evaluate Workflow"}
+    Eval -->|"No steps match"| Approved(["Approved"])
+    Eval -->|"First step active"| InReview(["In Review"])
+    InReview -->|"Approved (next step)"| InReview
+    InReview -->|"Final step approved"| Approved
+    InReview -->|"Step rejected"| Rejected(["Rejected"])
+```
+
 ---
 
 ## 3. Unified Data Schema (Frontend TypeScript & Backend Pydantic)
@@ -217,6 +262,39 @@ Tables in `smartformer.db`:
    - `messages_json` (TEXT NOT NULL)
    - `updated_at` (DATETIME)
 
+```mermaid
+erDiagram
+    USERS ||--o{ FORMS : creates
+    USERS ||--o{ SUBMISSIONS : submits
+    FORMS ||--o{ SUBMISSIONS : receives
+
+    USERS {
+        string id PK
+        string email UK
+        string name
+        string password_hash
+        string role_label
+    }
+    FORMS {
+        string id PK
+        string title
+        string schema_json
+        string status
+        string privacy
+        string allowed_users_json
+        string created_by FK
+    }
+    SUBMISSIONS {
+        string id PK
+        string form_id FK
+        string submitted_by FK
+        string data_json
+        string status
+        int current_step_index
+        string history_json
+    }
+```
+
 ---
 
 ## 5. API Contract (FastAPI)
@@ -263,6 +341,28 @@ Base prefix: `/api`
 - **Guardrails**:
   - Smarty must generate valid regexes (verified in Python via `re.compile` before returning to frontend).
   - Smarty must only reference `fieldId`s that actually exist in the current `SmartForm`.
+
+### 6.1 Agentic Flow (LangGraph StateGraph)
+
+```mermaid
+flowchart TD
+    Req["POST /api/ai/chat (mode, message, history, currentForm)"] --> Router{"_route_mode"}
+
+    Router -->|"mode == 'form'"| FormNode["form_node (System Prompt + Current Form JSON)"]
+    Router -->|"mode == 'workflow'"| WFNode["workflow_node (System Prompt + Field IDs)"]
+
+    FormNode -->|"with_structured_output(SmartyFormOutput)"| LLM1["ChatOpenAI via OpenRouter"]
+    WFNode -->|"with_structured_output(SmartyWorkflowOutput)"| LLM2["ChatOpenAI via OpenRouter"]
+
+    LLM1 --> SanitizeForm["sanitize_form (re.compile regex check)"]
+    LLM2 --> SanitizeWF["sanitize_workflow (prune unknown fieldIds)"]
+
+    SanitizeForm --> Resp["AIChatResponse (reply + updatedForm)"]
+    SanitizeWF --> RespWF["AIChatResponse (reply + updatedWorkflow)"]
+
+    LLM1 -.->|"Tracing"| LS["LangSmith"]
+    LLM2 -.->|"Tracing"| LS
+```
 
 ---
 
