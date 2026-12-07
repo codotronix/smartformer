@@ -138,6 +138,22 @@ def test_smarty_graph_form_and_workflow_modes():
     assert len(wf_res.updatedWorkflow) == 1
     assert wf_res.updatedWorkflow[0].approverEmail == "finance@abc.edu"
 
+    # Non-modifying reply (workflow=None) must NOT overwrite existing workflow
+    mock_structured.invoke.return_value = SmartyWorkflowOutput(
+        reply="Who else should approve?",
+        workflow=None,
+    )
+    with patch("app.services.smarty_agent._build_llm", return_value=mock_llm):
+        clarify_res = run_smarty_chat(
+            AIChatRequest(
+                mode="workflow",
+                message="What can I do here?",
+                currentForm=wf_res.updatedForm,
+            )
+        )
+    assert clarify_res.updatedForm is None
+    assert clarify_res.updatedWorkflow is None
+
 
 def test_ai_chat_endpoint_missing_api_key_returns_400(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)

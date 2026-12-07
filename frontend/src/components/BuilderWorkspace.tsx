@@ -7,6 +7,7 @@ import {
   Globe,
   Loader2,
   Lock,
+  Redo2,
   Save,
   Send,
   Undo2,
@@ -26,6 +27,13 @@ interface BuilderWorkspaceProps {
 
 type PreviewTab = 'form' | 'workflow' | 'json';
 type ChatMode = 'form' | 'workflow';
+
+interface BuilderSnapshot {
+  form: SmartForm;
+  messages: ChatMessage[];
+  previewTab: PreviewTab;
+  chatMode: ChatMode;
+}
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
@@ -52,7 +60,8 @@ export function BuilderWorkspace({
   const [hasCreatedForm, setHasCreatedForm] = useState<boolean>(
     initialForm.title !== 'Untitled Form' || initialForm.workflow.length > 0,
   );
-  const [undoStack, setUndoStack] = useState<SmartForm[]>([]);
+  const [undoStack, setUndoStack] = useState<BuilderSnapshot[]>([]);
+  const [redoStack, setRedoStack] = useState<BuilderSnapshot[]>([]);
   const [previewTab, setPreviewTab] = useState<PreviewTab>('form');
   const [chatMode, setChatMode] = useState<ChatMode>('form');
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
@@ -89,17 +98,39 @@ export function BuilderWorkspace({
     setTimeout(() => setToast(null), 3000);
   };
 
-  const applyFormUpdate = (nextForm: SmartForm) => {
-    setUndoStack((prev) => [...prev, draftForm]);
-    setDraftForm(nextForm);
+  const pushSnapshot = (snapshot: BuilderSnapshot) => {
+    setUndoStack((prev) => [...prev, snapshot]);
+    setRedoStack([]);
   };
 
   const handleUndo = () => {
-    if (undoStack.length === 0) return;
+    if (undoStack.length === 0 || isThinking) return;
     const previous = undoStack[undoStack.length - 1];
+    setRedoStack((prev) => [
+      ...prev,
+      { form: draftForm, messages, previewTab, chatMode },
+    ]);
     setUndoStack((prev) => prev.slice(0, -1));
-    setDraftForm(previous);
-    showToast('Reverted to previous form version');
+    setDraftForm(previous.form);
+    setMessages(previous.messages);
+    setPreviewTab(previous.previewTab);
+    setChatMode(previous.chatMode);
+    showToast('Reverted form and Smarty chat to previous version');
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0 || isThinking) return;
+    const next = redoStack[redoStack.length - 1];
+    setUndoStack((prev) => [
+      ...prev,
+      { form: draftForm, messages, previewTab, chatMode },
+    ]);
+    setRedoStack((prev) => prev.slice(0, -1));
+    setDraftForm(next.form);
+    setMessages(next.messages);
+    setPreviewTab(next.previewTab);
+    setChatMode(next.chatMode);
+    showToast('Restored form and Smarty chat');
   };
 
   const handleEnterWorkflowMode = () => {
@@ -128,6 +159,13 @@ export function BuilderWorkspace({
   const handleSend = async (promptText?: string) => {
     const text = (promptText ?? input).trim();
     if (!text || isThinking) return;
+
+    const preTurnSnapshot: BuilderSnapshot = {
+      form: draftForm,
+      messages,
+      previewTab,
+      chatMode,
+    };
 
     const userMsg: ChatMessage = {
       id: `m-${Date.now()}`,
@@ -169,6 +207,26 @@ export function BuilderWorkspace({
       return;
     }
 
+    const wantsFormReturn =
+      chatMode === 'workflow' &&
+      /\bform\b.*\bmode\b|\bback to form\b|\bedit(ing)? (the )?form\b/i.test(text);
+
+    if (wantsFormReturn) {
+      setChatMode('form');
+      setPreviewTab('form');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `m-${Date.now() + 1}`,
+          role: 'assistant',
+          content:
+            'Switched back to Form mode. Your existing workflow steps are preserved.',
+          timestamp: 'Just now',
+        },
+      ]);
+      return;
+    }
+
     if (chatMode === 'workflow') {
       setHasSentWorkflowMessage(true);
     }
@@ -183,18 +241,22 @@ export function BuilderWorkspace({
       });
 
       if (res.updatedForm) {
-        applyFormUpdate({
+        pushSnapshot(preTurnSnapshot);
+        setDraftForm({
           ...res.updatedForm,
           id: draftForm.id,
           createdBy: draftForm.createdBy,
           status: draftForm.status,
           privacy: draftForm.privacy,
           allowedUsers: draftForm.allowedUsers,
+          workflow:
+            chatMode === 'form' ? draftForm.workflow : res.updatedForm.workflow,
         });
         setHasCreatedForm(true);
         setPreviewTab(chatMode === 'workflow' ? 'workflow' : 'form');
       } else if (res.updatedWorkflow) {
-        applyFormUpdate({
+        pushSnapshot(preTurnSnapshot);
+        setDraftForm({
           ...draftForm,
           workflow: res.updatedWorkflow,
         });
@@ -291,14 +353,31 @@ export function BuilderWorkspace({
             </div>
           </div>
 
-          {chatMode === 'workflow' && (
-            <button
-              type="button"
-              onClick={handleBackToFormMode}
-              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              Back to Form
-            </button>
+          {hasCreatedForm && (
+            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={handleBackToFormMode}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  chatMode === 'form'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                Form
+              </button>
+              <button
+                type="button"
+                onClick={handleEnterWorkflowMode}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  chatMode === 'workflow'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                Workflow
+              </button>
+            </div>
           )}
         </div>
 
@@ -454,11 +533,22 @@ export function BuilderWorkspace({
             <button
               type="button"
               onClick={handleUndo}
-              disabled={undoStack.length === 0}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              disabled={undoStack.length === 0 || isThinking}
+              title="Undo last AI edit and sync chat"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Undo2 className="h-3.5 w-3.5" />
               Undo
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={redoStack.length === 0 || isThinking}
+              title="Redo AI edit and sync chat"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+              Redo
             </button>
             {hasCreatedForm && (
               <button

@@ -38,9 +38,9 @@ class SmartyWorkflowOutput(BaseModel):
     reply: str = Field(
         description="Concise plain-English summary of the approval steps and conditions."
     )
-    workflow: list[SmartWorkflowStep] = Field(
-        default_factory=list,
-        description="Ordered list of conditional approval workflow steps.",
+    workflow: list[SmartWorkflowStep] | None = Field(
+        default=None,
+        description="Ordered list of conditional approval workflow steps, or null if not modifying the workflow.",
     )
 
 

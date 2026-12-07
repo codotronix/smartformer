@@ -163,7 +163,7 @@ def _run_workflow_node(state: SmartyAgentState) -> dict[str, Any]:
         "`conditionLogic` ('AND' or 'OR'), and `conditions`.\n"
         "- IMPORTANT: Every condition's `fieldId` MUST match one of the exact field IDs below.\n"
         "- Valid operators: eq, neq, gt, gte, lt, lte, contains, in.\n"
-        "- If the user hasn't specified an approver email yet, ask only for the approver email(s) and any field conditions in 1-2 short sentences.\n"
+        "- If you are only asking a clarifying question or not creating/modifying workflow steps, set `workflow` to null so existing steps are preserved.\n"
         "- Keep `reply` brief (2-3 sentences) explaining the approval steps and conditions.\n\n"
         f"Available Form Fields:\n{json.dumps(fields_summary, indent=2)}"
     )
@@ -175,11 +175,13 @@ def _run_workflow_node(state: SmartyAgentState) -> dict[str, Any]:
         HumanMessage(content=state["message"]),
     ]
     result: SmartyWorkflowOutput = llm.invoke(messages)  # type: ignore[assignment]
-    cleaned_workflow = sanitize_workflow(result.workflow, current_form)
 
+    cleaned_workflow: list[SmartWorkflowStep] | None = None
     updated_form: SmartForm | None = None
-    if current_form is not None:
-        updated_form = current_form.model_copy(update={"workflow": cleaned_workflow})
+    if result.workflow is not None:
+        cleaned_workflow = sanitize_workflow(result.workflow, current_form)
+        if current_form is not None:
+            updated_form = current_form.model_copy(update={"workflow": cleaned_workflow})
 
     return {
         "response": AIChatResponse(
