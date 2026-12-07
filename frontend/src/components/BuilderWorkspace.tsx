@@ -562,18 +562,20 @@ export function BuilderWorkspace({
             )}
             <button
               type="button"
-              disabled={isSaving}
+              disabled={isSaving || !hasCreatedForm}
+              title={!hasCreatedForm ? 'Create a form with Smarty first' : 'Save as draft'}
               onClick={handleSaveDraft}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Save className="h-3.5 w-3.5" />
               Save Draft
             </button>
             <button
               type="button"
-              disabled={isSaving}
+              disabled={isSaving || !hasCreatedForm}
+              title={!hasCreatedForm ? 'Create a form with Smarty first' : 'Publish form'}
               onClick={() => setShowPublishModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-all duration-150 hover:bg-blue-700 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Publish
             </button>
