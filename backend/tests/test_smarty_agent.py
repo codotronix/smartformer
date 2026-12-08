@@ -202,3 +202,47 @@ def test_agent_settings_crud_and_reset(monkeypatch):
         assert del_res.status_code == 200
         assert del_res.json()["usingCustomConfig"] is False
         assert del_res.json()["hasCustomKey"] is False
+
+
+def test_smarty_off_topic_guardrail_and_friendly_errors(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-key")
+    mock_llm = MagicMock()
+    mock_structured = MagicMock()
+    mock_llm.with_structured_output.return_value = mock_structured
+
+    # Off-topic prompt returns polite reminder without modifying form
+    mock_structured.invoke.return_value = SmartyFormOutput(
+        reply="I can only help with building forms, validations, and approval workflows.",
+        needs_clarification=True,
+        pages=None,
+    )
+    with patch("app.services.smarty_agent._build_llm", return_value=mock_llm):
+        off_res = run_smarty_chat(
+            AIChatRequest(mode="form", message="Tell me a joke about cats")
+        )
+    assert off_res.updatedForm is None
+    assert "forms" in off_res.reply.lower()
+
+    # Empty response from model returns friendly 502 message via /api/ai/chat
+    mock_structured.invoke.return_value = None
+    with TestClient(app) as client:
+        token = _get_token(client, "creator@smartformer.dev")
+        headers = {"Authorization": f"Bearer {token}"}
+        with patch("app.services.smarty_agent._build_llm", return_value=mock_llm):
+            err_res = client.post(
+                "/api/ai/chat",
+                headers=headers,
+                json={"mode": "form", "message": "Create a form"},
+            )
+            assert err_res.status_code == 502
+            assert "try again" in err_res.json()["detail"].lower()
+
+            # Rate limit error returns helpful model-switch guidance
+            mock_structured.invoke.side_effect = RuntimeError("HTTP 429 rate limit exceeded")
+            rate_res = client.post(
+                "/api/ai/chat",
+                headers=headers,
+                json={"mode": "form", "message": "Create a form"},
+            )
+            assert rate_res.status_code == 502
+            assert "settings -> agent" in rate_res.json()["detail"].lower()

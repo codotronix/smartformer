@@ -274,13 +274,15 @@ export function BuilderWorkspace({
       ]);
     } catch (err) {
       const errMsg =
-        err instanceof Error ? err.message : 'Failed to reach Smarty AI service.';
+        err instanceof Error && err.message
+          ? err.message
+          : "I couldn't reach the AI model right now. Please try again in a moment.";
       setMessages((prev) => [
         ...prev,
         {
           id: `m-${Date.now() + 1}`,
           role: 'assistant',
-          content: `Error: ${errMsg}`,
+          content: errMsg,
           timestamp: 'Just now',
         },
       ]);

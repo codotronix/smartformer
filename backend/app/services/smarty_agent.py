@@ -105,6 +105,8 @@ def _run_form_node(state: SmartyAgentState) -> dict[str, Any]:
 
     system_prompt = (
         "You are Smarty, a concise AI form architect for SmartFormer.\n"
+        "- SCOPE GUARDRAIL: Your capability is strictly limited to building and editing forms, fields, validations, and approval workflows/conditions. "
+        "If the user asks about anything unrelated (e.g., general trivia, weather, coding, jokes, or unrelated topics), politely remind them that you can only help with building forms, validations, and approval workflows, set `needs_clarification` to true, and set `pages` to null.\n"
         "- Generate or update a structured multi-page form matching the user's request.\n"
         "- Prefer generating a working draft immediately rather than asking many questions "
         "(at most 1-2 brief questions only if critical info is missing).\n"
@@ -126,7 +128,9 @@ def _run_form_node(state: SmartyAgentState) -> dict[str, Any]:
         *_to_langchain_history(state["history"]),
         HumanMessage(content=state["message"]),
     ]
-    result: SmartyFormOutput = llm.invoke(messages)  # type: ignore[assignment]
+    result: SmartyFormOutput | None = llm.invoke(messages)  # type: ignore[assignment]
+    if result is None or not result.reply or not result.reply.strip():
+        raise RuntimeError("Empty response received from the AI model.")
 
     updated_form: SmartForm | None = None
     if result.pages is not None and not result.needs_clarification:
@@ -172,6 +176,8 @@ def _run_workflow_node(state: SmartyAgentState) -> dict[str, Any]:
 
     system_prompt = (
         "You are Smarty, an AI approval-workflow architect for SmartFormer.\n"
+        "- SCOPE GUARDRAIL: Your capability is strictly limited to building and editing approval workflows, approver assignments, and field conditions. "
+        "If the user asks about anything unrelated, politely remind them that you can only help with building forms, validations, and approval workflows, and set `workflow` to null.\n"
         "- SmartFormer workflows ONLY support sequential approval steps assigned to user email addresses (`approverEmail`), optionally gated by conditions on form fields.\n"
         "- Approvers see requests in their Pending Actions inbox when they log in.\n"
         "- NEVER suggest or mention unsupported features such as email notifications, reminders, Slack, webhooks, calendar, or CRM integrations.\n"
@@ -194,7 +200,9 @@ def _run_workflow_node(state: SmartyAgentState) -> dict[str, Any]:
         *_to_langchain_history(state["history"]),
         HumanMessage(content=state["message"]),
     ]
-    result: SmartyWorkflowOutput = llm.invoke(messages)  # type: ignore[assignment]
+    result: SmartyWorkflowOutput | None = llm.invoke(messages)  # type: ignore[assignment]
+    if result is None or not result.reply or not result.reply.strip():
+        raise RuntimeError("Empty response received from the AI model.")
 
     cleaned_workflow: list[SmartWorkflowStep] | None = None
     updated_form: SmartForm | None = None
