@@ -1,16 +1,27 @@
 # SmartFormer
 
+![Agentic AI](https://img.shields.io/badge/Agentic%20AI-LangGraph%20%2B%20OpenRouter-7C3AED?style=flat-square&logo=langchain&logoColor=white)
+![Observability](https://img.shields.io/badge/Observability-LangSmith-2563EB?style=flat-square)
+![Frontend Coverage](https://img.shields.io/badge/Frontend%20Coverage-83%25-16A34A?style=flat-square)
+![Backend Coverage](https://img.shields.io/badge/Backend%20Coverage-85%25-16A34A?style=flat-square)
+![Frontend](https://img.shields.io/badge/React%2019-TypeScript%20%2B%20Vite-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Backend](https://img.shields.io/badge/FastAPI-Python%203.12%20%2B%20SQLite-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Multi--stage%20Build-2496ED?style=flat-square&logo=docker&logoColor=white)
+
 **SmartFormer** is an AI-assisted form and approval-workflow builder. Users describe a form in plain English to **Smarty** (powered by LangGraph + OpenRouter), preview and test the multi-page form side-by-side, attach conditional approval workflows, and publish forms as public or private.
 
 ## Tech Stack
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
 - **Backend**: Python, FastAPI, SQLite (SQLAlchemy), JWT + `bcrypt`
-- **AI Agent**: LangGraph + LangChain (`ChatOpenAI` via OpenRouter)
+- **AI Agent**: LangGraph + LangChain (`ChatOpenAI` via OpenRouter / OpenAI-compatible) + LangSmith tracing
 
 ## Documentation
-- [docs/architecture.md](./docs/architecture.md) — PRD, SDD, schemas, API contracts, and ADRs
+- [docs/architecture.md](./docs/architecture.md) — PRD, SDD, schemas, API contracts, Mermaid diagrams, and ADRs
 - [docs/execution-plan.md](./docs/execution-plan.md) — Phased implementation roadmap
-- [docs/demo.md](./docs/demo.md) — Seeded test accounts and multi-user approval walkthrough
+- [docs/visual-guide.md](./docs/visual-guide.md) — Day/Night color tokens, typography, and motion standards
+- [docs/testing-strategy.md](./docs/testing-strategy.md) — Multi-layer testing & pre-release verification gate
+- [docs/scope.md](./docs/scope.md) — Proposed solution, acceptance criteria, and exclusions
+- [docs/demo.md](./docs/demo.md) — Seeded test accounts, copy-pasteable prompts, and approval walkthrough
 
 ---
 
