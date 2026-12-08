@@ -94,3 +94,38 @@ def test_full_auth_forms_and_approval_lifecycle():
         assert act2.status_code == 200
         assert act2.json()["status"] == "approved"
         assert act2.json()["currentStepIndex"] is None
+
+        # Creator can create, update, and delete a form; non-creator gets 403
+        creator_token = _get_token(client, "creator@smartformer.dev")
+        creator_headers = {"Authorization": f"Bearer {creator_token}"}
+        create_res = client.post(
+            "/api/forms",
+            headers=creator_headers,
+            json={
+                "title": "Temp Form",
+                "description": "Created in test",
+                "status": "draft",
+                "privacy": "public",
+                "allowedUsers": [],
+                "pages": [],
+                "workflow": [],
+            },
+        )
+        assert create_res.status_code == 201
+        new_id = create_res.json()["id"]
+
+        upd_res = client.put(
+            f"/api/forms/{new_id}",
+            headers=creator_headers,
+            json={"title": "Temp Form Updated", "status": "published"},
+        )
+        assert upd_res.status_code == 200
+        assert upd_res.json()["title"] == "Temp Form Updated"
+
+        # Applicant cannot delete creator's form
+        forbid_res = client.delete(f"/api/forms/{new_id}", headers=applicant_headers)
+        assert forbid_res.status_code == 403
+
+        # Creator deletes the form
+        del_res = client.delete(f"/api/forms/{new_id}", headers=creator_headers)
+        assert del_res.status_code == 204

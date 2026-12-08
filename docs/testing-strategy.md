@@ -8,7 +8,7 @@
 
 | Layer | Scope | Tools | When to Run |
 |---|---|---|---|
-| **1. Unit & Boundary Tests** | Validation engine, workflow condition evaluator, AI output sanitizers | `pytest` (backend), `node --test` (frontend) | After every code edit |
+| **1. Unit & Component Tests** | Validation engine, React components (`FormRenderer`, `BuilderWorkspace`, `SubmissionAccordionList`), workflow evaluator, AI sanitizers | `pytest` (backend), `Vitest` + `@testing-library/react` + `jsdom` (frontend) | After every code edit |
 | **2. API Integration Tests** | Auth, form access control, submissions, multi-step approvals | FastAPI `TestClient` + isolated temp SQLite DB | After every backend change |
 | **3. AI Agent Tests** | LangGraph routing (`form_node` / `workflow_node`), structured output | Mocked LLM (`pytest`) + live OpenRouter smoke test + LangSmith traces | Whenever prompts, schemas, or models change |
 | **4. Build & E2E Smoke** | TypeScript strictness, Vite bundle, critical user journeys in Day/Night | `npm run build`, browser walkthrough, Docker `/api/health` | Before every release / merge |
@@ -42,7 +42,7 @@
 Run all automated checks before shipping:
 
 ```bash
-# 1. Frontend unit tests & production build (includes strict TypeScript check)
+# 1. Frontend unit & component tests (Vitest + React Testing Library) and production build
 cd frontend && npm test && npm run build
 
 # 2. Backend unit & API integration tests
