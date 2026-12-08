@@ -40,6 +40,30 @@ A single authenticated user can act as a **Form Creator**, **Form Filler**, and 
    - Otherwise, it enters `in_review` at the first active step and appears in that approver's **Pending Actions**.
    - Approver approves (advancing to the next active step, or marking `approved` if final) or rejects (marking `rejected` immediately).
 
+### 1.3 User Journey Flow
+
+```mermaid
+flowchart TD
+    Auth["Login / Signup (JWT)"] --> Home["Home Landing Page"]
+
+    Home -->|"Creator"| Create["Create Form & Workflow"]
+    Create --> ChatForm["Chat with Smarty (Form Mode + Undo/Redo)"]
+    ChatForm -->|"Optional"| ChatWF["Create Workflow (Approver Emails + Conditions)"]
+    ChatForm --> SavePub["Save Draft or Publish (Public / Private)"]
+    ChatWF --> SavePub
+    SavePub --> MyForms["My Forms (View Responses & Timeline)"]
+
+    Home -->|"Filler"| Catalog["Public Forms or Private Forms"]
+    Catalog --> Fill["Fill Multi-Page Form (Inline Validation)"]
+    Fill --> Submit["Submit Form (Server Validation + Workflow Eval)"]
+    Submit --> Status["Workflow Status (Submission #N Timeline)"]
+
+    Home -->|"Approver"| Pending["Pending Actions Inbox"]
+    Pending --> Review["Review Answers + Add Comment"]
+    Review -->|"Approve"| NextOrDone["Advance to Next Step or Mark Approved"]
+    Review -->|"Reject"| Rejected["Mark Rejected"]
+```
+
 ---
 
 ## 2. Tech Stack
