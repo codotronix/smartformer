@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Code2,
   Eye,
@@ -23,6 +23,7 @@ interface BuilderWorkspaceProps {
   initialForm: SmartForm;
   onSaveForm: (form: SmartForm) => Promise<void> | void;
   onNewForm: () => void;
+  onDraftChange?: (form: SmartForm, isDirty: boolean) => void;
 }
 
 type PreviewTab = 'form' | 'workflow' | 'json';
@@ -55,11 +56,13 @@ export function BuilderWorkspace({
   initialForm,
   onSaveForm,
   onNewForm,
+  onDraftChange,
 }: BuilderWorkspaceProps) {
   const [draftForm, setDraftForm] = useState<SmartForm>(initialForm);
   const [hasCreatedForm, setHasCreatedForm] = useState<boolean>(
     initialForm.title !== 'Untitled Form' || initialForm.workflow.length > 0,
   );
+  const [isDirty, setIsDirty] = useState(false);
   const [undoStack, setUndoStack] = useState<BuilderSnapshot[]>([]);
   const [redoStack, setRedoStack] = useState<BuilderSnapshot[]>([]);
   const [previewTab, setPreviewTab] = useState<PreviewTab>('form');
@@ -77,6 +80,10 @@ export function BuilderWorkspace({
     initialForm.allowedUsers.join(', '),
   );
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    onDraftChange?.(draftForm, isDirty);
+  }, [draftForm, isDirty, onDraftChange]);
 
   const hasSentAnyUserMessage = messages.some((m) => m.role === 'user');
 
@@ -115,6 +122,7 @@ export function BuilderWorkspace({
     setMessages(previous.messages);
     setPreviewTab(previous.previewTab);
     setChatMode(previous.chatMode);
+    setIsDirty(true);
     showToast('Reverted form and Smarty chat to previous version');
   };
 
@@ -130,6 +138,7 @@ export function BuilderWorkspace({
     setMessages(next.messages);
     setPreviewTab(next.previewTab);
     setChatMode(next.chatMode);
+    setIsDirty(true);
     showToast('Restored form and Smarty chat');
   };
 
@@ -253,6 +262,7 @@ export function BuilderWorkspace({
             chatMode === 'form' ? draftForm.workflow : res.updatedForm.workflow,
         });
         setHasCreatedForm(true);
+        setIsDirty(true);
         setPreviewTab(chatMode === 'workflow' ? 'workflow' : 'form');
       } else if (res.updatedWorkflow) {
         pushSnapshot(preTurnSnapshot);
@@ -260,6 +270,7 @@ export function BuilderWorkspace({
           ...draftForm,
           workflow: res.updatedWorkflow,
         });
+        setIsDirty(true);
         setPreviewTab('workflow');
       }
 
@@ -301,7 +312,8 @@ export function BuilderWorkspace({
       };
       setDraftForm(saved);
       await onSaveForm(saved);
-      showToast('Saved as draft');
+      setIsDirty(false);
+      showToast(`Form "${saved.title}" saved as draft`);
     } finally {
       setIsSaving(false);
     }
@@ -326,6 +338,7 @@ export function BuilderWorkspace({
       };
       setDraftForm(published);
       await onSaveForm(published);
+      setIsDirty(false);
       setShowPublishModal(false);
       showToast(`Published as ${privacyChoice} form`);
     } finally {

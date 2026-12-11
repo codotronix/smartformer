@@ -127,4 +127,57 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: /sign out/i }));
     expect(screen.getAllByRole('button', { name: /sign in$/i }).length).toBeGreaterThan(0);
   });
+
+  it('auto-saves unsaved form as draft and flashes toast when navigating away', async () => {
+    const user = userEvent.setup();
+    setStoredToken('valid-token');
+
+    vi.spyOn(api, 'me').mockResolvedValueOnce({
+      id: 'u1',
+      email: 'creator@smartformer.dev',
+      name: 'Aarav Mehta',
+      roleLabel: 'Form Creator',
+    });
+    vi.spyOn(api, 'listForms').mockResolvedValue([]);
+    vi.spyOn(api, 'listPendingActions').mockResolvedValue([]);
+    vi.spyOn(api, 'listMySubmissions').mockResolvedValue([]);
+
+    const createdForm: SmartForm = {
+      ...SAMPLE_FORM,
+      id: 'form-auto-1',
+      title: 'Auto Draft Form',
+      status: 'draft',
+    };
+    vi.spyOn(api, 'aiChat').mockResolvedValueOnce({
+      reply: 'Created Auto Draft Form.',
+      updatedForm: createdForm,
+    });
+    const createSpy = vi.spyOn(api, 'createForm').mockResolvedValueOnce(createdForm);
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/welcome back, aarav/i)).toBeInTheDocument();
+    });
+
+    // Go to Create Form & Workflow and generate a form
+    await user.click(screen.getByRole('button', { name: /build with smarty/i }));
+    await user.type(
+      screen.getByPlaceholderText(/describe a form/i),
+      'Create Auto Draft Form',
+    );
+    await user.click(screen.getByRole('button', { name: /send message/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Auto Draft Form')).toBeInTheDocument();
+    });
+
+    // Navigate away to My Forms without clicking Save Draft
+    await user.click(screen.getAllByRole('button', { name: /my forms/i })[0]);
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByText('Form "Auto Draft Form" saved as draft'),
+      ).toBeInTheDocument();
+    });
+  });
 });

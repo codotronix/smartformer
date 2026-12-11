@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -89,6 +89,11 @@ export function App() {
   const [inspectSubmissions, setInspectSubmissions] = useState<FormSubmission[]>([]);
   const [actionComments, setActionComments] = useState<Record<string, string>>({});
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const pendingDraftRef = useRef<{ form: SmartForm; isDirty: boolean } | null>(null);
+
+  const handleDraftChange = useCallback((form: SmartForm, isDirty: boolean) => {
+    pendingDraftRef.current = { form, isDirty };
+  }, []);
 
   const showBanner = (msg: string) => {
     setBannerMessage(msg);
@@ -175,7 +180,7 @@ export function App() {
       showBanner(
         persisted.status === 'published'
           ? `Published "${persisted.title}" (${persisted.privacy}).`
-          : `Saved draft "${persisted.title}".`,
+          : `Form "${persisted.title}" saved as draft`,
       );
     } catch (err) {
       showBanner(err instanceof Error ? err.message : 'Failed to save form.');
@@ -269,7 +274,22 @@ export function App() {
   ];
 
   const navigateTo = (tab: AppNavTab) => {
+    if (
+      activeTab === 'create' &&
+      tab !== 'create' &&
+      pendingDraftRef.current?.isDirty
+    ) {
+      const draftToSave: SmartForm = {
+        ...pendingDraftRef.current.form,
+        status: 'draft',
+        updatedAt: new Date().toISOString(),
+      };
+      pendingDraftRef.current = null;
+      void handleSaveForm(draftToSave);
+    }
+
     if (tab === 'create' && currentUser) {
+      pendingDraftRef.current = null;
       setBuilderForm(createBlankForm(currentUser.email));
     }
     setActiveTab(tab);
@@ -410,7 +430,11 @@ export function App() {
             key={builderForm.id}
             initialForm={builderForm}
             onSaveForm={handleSaveForm}
-            onNewForm={() => setBuilderForm(createBlankForm(currentUser.email))}
+            onNewForm={() => {
+              pendingDraftRef.current = null;
+              setBuilderForm(createBlankForm(currentUser.email));
+            }}
+            onDraftChange={handleDraftChange}
           />
         )}
 
