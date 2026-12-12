@@ -1,0 +1,18 @@
+services:
+  smartformer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: sqlite:////data/smartformer.db
+      STATIC_DIR: /app/static
+    volumes:
+      - smartformer_data:/data
+    restart: unless-stopped
+
+volumes:
+  smartformer_data:
