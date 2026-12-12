@@ -14,7 +14,7 @@ from app.schemas.ai import (
 )
 from app.schemas.form import SmartForm, SmartWorkflowStep
 
-DEFAULT_OPENROUTER_MODEL = "openai/gpt-4o-mini"
+DEFAULT_OPENROUTER_MODEL = "mistralai/mistral-nemo" # "openai/gpt-4o-mini"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 
@@ -113,6 +113,7 @@ def _run_form_node(state: SmartyAgentState) -> dict[str, Any]:
         "- Use snake_case unique field IDs, appropriate input types "
         "(text, textarea, number, email, date, tel, select, radio, checkbox), "
         "and sensible validation rules (required, min, max, minDate, maxDate, minLength, maxLength, valid regex pattern, errorMessage).\n"
+        "- Always attach standard validations to common fields by default (e.g., email: email regex + errorMessage; tel/phone: phone regex + errorMessage; name: minLength + pattern; amount/salary/age: min>=0).\n"
         "- Keep `reply` brief (2-4 sentences) summarizing what was created/updated and key validations.\n"
         "- Note: SmartFormer only builds forms and email-based approval workflows (no CRM, calendar, or email-notification integrations).\n\n"
         f"Current Form JSON:\n{form_context}"
