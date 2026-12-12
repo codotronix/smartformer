@@ -120,16 +120,29 @@ export function App() {
     }
   }, [currentUser, searchQuery]);
 
+  const clearUserSessionState = useCallback(() => {
+    setCurrentUser(null);
+    setPublicForms([]);
+    setPrivateForms([]);
+    setMyForms([]);
+    setPendingActions([]);
+    setMySubmissions([]);
+    setBuilderForm(null);
+    setActiveFillForm(null);
+    setInspectForm(null);
+    setInspectSubmissions([]);
+    setActionComments({});
+    setSearchQuery('');
+    pendingDraftRef.current = null;
+  }, []);
+
   useEffect(() => {
     const onUnauthorized = () => {
-      setCurrentUser(null);
-      setBuilderForm(null);
-      setActiveFillForm(null);
-      setInspectForm(null);
+      clearUserSessionState();
     };
     window.addEventListener('smartformer:unauthorized', onUnauthorized);
     return () => window.removeEventListener('smartformer:unauthorized', onUnauthorized);
-  }, []);
+  }, [clearUserSessionState]);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -156,6 +169,15 @@ export function App() {
   }, [currentUser, refreshData]);
 
   const handleAuthenticated = (user: User) => {
+    setPublicForms([]);
+    setPrivateForms([]);
+    setMyForms([]);
+    setPendingActions([]);
+    setMySubmissions([]);
+    setInspectForm(null);
+    setInspectSubmissions([]);
+    setActiveFillForm(null);
+    setActionComments({});
     setCurrentUser(user);
     setBuilderForm(createBlankForm(user.email));
     setActiveTab('home');
@@ -163,10 +185,7 @@ export function App() {
 
   const handleLogout = () => {
     setStoredToken(null);
-    setCurrentUser(null);
-    setBuilderForm(null);
-    setActiveFillForm(null);
-    setInspectForm(null);
+    clearUserSessionState();
   };
 
   const handleSaveForm = async (saved: SmartForm) => {

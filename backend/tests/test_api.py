@@ -129,3 +129,74 @@ def test_full_auth_forms_and_approval_lifecycle():
         # Creator deletes the form
         del_res = client.delete(f"/api/forms/{new_id}", headers=creator_headers)
         assert del_res.status_code == 204
+
+
+def test_public_form_submissions_are_isolated_between_users():
+    db = SessionLocal()
+    try:
+        seed_database(db, force=True)
+    finally:
+        db.close()
+
+    with TestClient(app) as client:
+        # User 1 (applicant) submits a public form
+        user1_token = _get_token(client, "applicant@gmail.com")
+        user1_headers = {"Authorization": f"Bearer {user1_token}"}
+        sub_res = client.post(
+            "/api/forms/form-tech-rsvp/submit",
+            headers=user1_headers,
+            json={
+                "data": {
+                    "attendee_name": "Priya Secret",
+                    "attendee_email": "applicant@gmail.com",
+                    "session_track": "ai",
+                }
+            },
+        )
+        assert sub_res.status_code == 201
+        user1_sub_id = sub_res.json()["id"]
+
+        # Register a second independent user (User 2)
+        reg_res = client.post(
+            "/api/auth/register",
+            json={
+                "name": "User Two",
+                "email": "user2@example.com",
+                "password": "password123",
+            },
+        )
+        assert reg_res.status_code == 201
+        user2_token = reg_res.json()["access_token"]
+        user2_headers = {"Authorization": f"Bearer {user2_token}"}
+
+        # User 2 can see the public form itself
+        pub_forms = client.get("/api/forms?scope=public", headers=user2_headers)
+        assert pub_forms.status_code == 200
+        assert any(f["id"] == "form-tech-rsvp" for f in pub_forms.json())
+
+        # User 2 CANNOT see User 1's submissions in /mine, /pending, or /forms/{id}/submissions
+        mine_res = client.get("/api/submissions/mine", headers=user2_headers)
+        assert mine_res.status_code == 200
+        assert mine_res.json() == []
+
+        pending_res = client.get("/api/submissions/pending", headers=user2_headers)
+        assert pending_res.status_code == 200
+        assert pending_res.json() == []
+
+        form_subs_res = client.get(
+            "/api/forms/form-tech-rsvp/submissions", headers=user2_headers
+        )
+        assert form_subs_res.status_code == 403
+
+        form_subs_res2 = client.get(
+            "/api/forms/form-abc-admission/submissions", headers=user2_headers
+        )
+        assert form_subs_res2.status_code == 403
+
+        # User 2 CANNOT act on a submission not assigned to them
+        act_res = client.post(
+            f"/api/submissions/{user1_sub_id}/action",
+            headers=user2_headers,
+            json={"decision": "approved"},
+        )
+        assert act_res.status_code in (400, 403)
